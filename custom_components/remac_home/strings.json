@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "登录云邻e家",
+        "description": "用「云邻e家」App 的**手机号 + 密码**登录。\n\n⚠️ 登录会使同一账号在手机 App 上的会话下线（服务端单会话策略），本集成用于独占托管。\n\n登录后集成会自动续期并保存轮换后的令牌，无需重复输入；密码只用于登录，不会被保存。",
+        "data": {
+          "mobile": "手机号",
+          "password": "密码",
+          "client_name": "客户端名（可选）"
+        }
+      },
+      "house": {
+        "title": "选择家庭",
+        "description": "请选择要同步的家庭，括号内是该家庭当前检测到的设备数量。",
+        "data": {
+          "house_id": "家庭"
+        }
+      },
+      "reauth_confirm": {
+        "title": "重新登录",
+        "description": "登录状态已失效（密码可能已修改，或令牌在别处被顶下线），请重新输入手机号与密码。\n\n⚠️ 登录会使同一账号在手机 App 上的会话下线（服务端单会话策略），本集成用于独占托管。",
+        "data": {
+          "mobile": "手机号",
+          "password": "密码",
+          "client_name": "客户端名（可选）"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "手机号或密码不正确，请重新输入。",
+      "cannot_connect": "无法连接云邻e家服务器，请检查网络后重试。",
+      "api_error": "云端返回错误，请稍后重试。",
+      "no_houses": "该账号下没有可用家庭，请先在 App 中绑定房产。",
+      "unknown": "未知错误，请查看日志了解详情。"
+    },
+    "abort": {
+      "already_configured": "该家庭已经配置过了。",
+      "reauth_failed": "重新登录失败，请删除集成后重新添加。",
+      "reauth_successful": "重新登录成功。"
+    }
+  },
+  "entity": {
+    "switch": {
+      "switch_channel": {
+        "name": "开关 {channel}"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "状态"
+      }
+    }
+  }
+}

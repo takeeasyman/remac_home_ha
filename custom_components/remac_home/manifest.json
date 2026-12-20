@@ -1,0 +1,12 @@
+{
+  "domain": "remac_home",
+  "name": "云邻e家",
+  "codeowners": ["@takeeasyman"],
+  "config_flow": true,
+  "documentation": "https://github.com/takeeasyman/remac-home",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/takeeasyman/remac-home/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
