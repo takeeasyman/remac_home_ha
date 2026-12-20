@@ -41,6 +41,33 @@ def device_name(device: DeviceDict) -> str:
     return str(device.get("devName") or device.get("identifier") or "睿住设备")
 
 
+def resolve_master_key(
+    snapshot: dict[str, DeviceDict] | None,
+    master: Any,
+) -> str | None:
+    """把云端 master 对象解析成设备注册用的 key（网关设备的 via_device 目标）。
+
+    云端 master 里只给 devCode，而设备入册统一走 device_key（identifier 优先），
+    两者并不相等：例如智慧屏 devCode=81698279830223、identifier=000016111MSGWG...
+    直接拿 devCode 当 via_device 会指向一个不存在的设备，启动时刷
+    "referencing a non existing via_device" 警告。
+    """
+    if not isinstance(master, dict):
+        return None
+
+    master_code = str(master.get("devCode") or "")
+    if not master_code:
+        return None
+
+    for device in (snapshot or {}).values():
+        if str(device.get("devCode") or "") == master_code:
+            return device_key(device)
+
+    # 网关还没出现在本次快照里时退回 devCode，
+    # 等父设备真正入册后 HA 会自动补挂 via_device_id
+    return master_code
+
+
 def get_td_status(device: DeviceDict) -> DeviceDict:
     """取 tdStatus（设备全量状态），非法时返回空字典。"""
     status = device.get("tdStatus")
@@ -213,10 +240,10 @@ class RemacEntity(CoordinatorEntity):
         if isinstance(domain, dict) and domain.get("domainName"):
             info["suggested_area"] = str(domain["domainName"])
 
-        master = device.get("master")
-        if isinstance(master, dict) and master.get("devCode"):
-            # 网关（智慧屏）本身不建实体，只作为上级设备关联
-            info["via_device"] = (DOMAIN, str(master["devCode"]))
+        # 网关（智慧屏）作为上级设备关联，注意要把 devCode 解析成实际注册 key
+        master_key = resolve_master_key(self.coordinator.data, device.get("master"))
+        if master_key:
+            info["via_device"] = (DOMAIN, master_key)
 
         return info
 
@@ -247,7 +274,13 @@ async def async_setup_dynamic_entities(
 
     def _collect_new_entities() -> list[CoordinatorEntity]:
         entities: list[CoordinatorEntity] = []
-        for device in (coordinator.data or {}).values():
+        # 网关（不带 master 的顶层设备）先入册，子设备的 via_device 才能立即命中，
+        # 否则首次安装时会先建子设备、再建网关，HA 会报 via_device 不存在
+        devices = sorted(
+            (coordinator.data or {}).values(),
+            key=lambda device: isinstance(device.get("master"), dict),
+        )
+        for device in devices:
             for entity in build_entities(device):
                 unique_id = entity.unique_id
                 if not unique_id or unique_id in known_unique_ids:
