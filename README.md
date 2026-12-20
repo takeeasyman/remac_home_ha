@@ -1,4 +1,4 @@
-# 云邻e家 Home Assistant 集成（remac-home）
+# 云邻e家 Home Assistant 集成（remac_home_ha）
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://github.com/hacs/integration)
 
@@ -26,15 +26,15 @@
 
 ### HACS（推荐）
 
-1. HACS → 集成 → 右上角菜单 → 自定义存储库
-2. 仓库地址填 `https://github.com/takeeasyman/remac-home`，类别选「集成」
-3. 安装后重启 Home Assistant
+1. HACS → 右上角 ⋮ → 自定义存储库（Custom repositories）
+2. 仓库地址填 `https://github.com/takeeasyman/remac_home_ha`，类别选「集成」
+3. 回到 HACS 搜索「云邻e家」并下载，然后重启 Home Assistant
 
 ### 手动安装
 
 ```bash
-git clone https://github.com/takeeasyman/remac-home.git
-cp -r remac-home/custom_components/remac_home <你的HA配置目录>/custom_components/
+git clone https://github.com/takeeasyman/remac_home_ha.git
+cp -r remac_home_ha/custom_components/remac_home <你的HA配置目录>/custom_components/
 ```
 
 重启 Home Assistant 后：设置 → 设备与服务 → 添加集成 → 搜索「云邻e家」。
