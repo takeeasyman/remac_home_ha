@@ -8,7 +8,12 @@ from uuid import uuid4
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+)
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
@@ -29,9 +34,13 @@ from .const import (
     CONF_MOBILE,
     CONF_PASSWORD,
     CONF_REFRESH_TOKEN,
+    CONF_SCAN_INTERVAL,
     DEFAULT_CLIENT_NAME,
     DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
 )
+from .coordinator import resolve_scan_interval
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -62,6 +71,11 @@ class RemacHomeConfigFlow(ConfigFlow, domain=DOMAIN):
     """云邻e家配置流程：先登录，再选择要同步的家庭。"""
 
     VERSION = 1
+
+    @staticmethod
+    def async_get_options_flow(config_entry: ConfigEntry) -> RemacHomeOptionsFlow:
+        """集成卡片上的「配置」按钮入口。"""
+        return RemacHomeOptionsFlow()
 
     def __init__(self) -> None:
         super().__init__()
@@ -292,4 +306,38 @@ class RemacHomeConfigFlow(ConfigFlow, domain=DOMAIN):
                 str(entry.data.get(CONF_CLIENT_NAME) or DEFAULT_CLIENT_NAME),
             ),
             errors=errors,
+        )
+
+
+class RemacHomeOptionsFlow(OptionsFlow):
+    """选项流程：只暴露轮询间隔。
+
+    间隔改动写进 entry.options，由 __init__.py 的 update listener 重载条目生效。
+    """
+
+    async def async_step_init(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            return self.async_create_entry(title="", data=user_input)
+
+        current_seconds = int(resolve_scan_interval(self.config_entry).total_seconds())
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_SCAN_INTERVAL, default=current_seconds
+                    ): selector.NumberSelector(
+                        selector.NumberSelectorConfig(
+                            min=MIN_SCAN_INTERVAL,
+                            max=MAX_SCAN_INTERVAL,
+                            step=10,
+                            unit_of_measurement="秒",
+                            mode=selector.NumberSelectorMode.BOX,
+                        )
+                    )
+                }
+            ),
         )

@@ -259,17 +259,29 @@ class RemacEntity(CoordinatorEntity):
 # ---------------------------------------------------------------------------
 # 平台通用装载器
 # ---------------------------------------------------------------------------
+# 决定「这台设备是否需要重新构造实体」的签名函数
+DeviceSignature = Callable[[DeviceDict], str]
+
+
 async def async_setup_dynamic_entities(
     coordinator: RemacDataUpdateCoordinator,
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
     build_entities: Callable[[DeviceDict], list[CoordinatorEntity]],
+    device_signature: DeviceSignature | None = None,
 ) -> None:
-    """按设备列表批量创建实体，并在后续轮询中补齐新出现的设备/通道。
+    """按设备签名批量创建实体，并在后续轮询中只补齐新出现的设备。
 
-    build_entities 负责把“一台设备”翻译成“若干实体”，
-    实体自身必须在构造时设置 unique_id，这里用 unique_id 去重。
+    device_signature 决定「这台设备是否需要重新构造实体」：
+      - 默认用 device_key，即一台设备只会被构造一次；
+      - 如果一台设备可能长出更多实体（例如多路开关后来才上报完整路数），
+        平台可以传入更细的签名（device_key + 路数），避免漏建。
+
+    先比对签名再构造实体，绝大多数轮询（状态变了但设备没变）会整轮跳过，
+    不再为每台设备每路开关创建用完即弃的实体对象。
     """
+    signature_of = device_signature or device_key
+    known_signatures: set[str] = set()
     known_unique_ids: set[str] = set()
 
     def _collect_new_entities() -> list[CoordinatorEntity]:
@@ -281,6 +293,11 @@ async def async_setup_dynamic_entities(
             key=lambda device: isinstance(device.get("master"), dict),
         )
         for device in devices:
+            signature = signature_of(device)
+            if not signature or signature in known_signatures:
+                continue
+            known_signatures.add(signature)
+
             for entity in build_entities(device):
                 unique_id = entity.unique_id
                 if not unique_id or unique_id in known_unique_ids:

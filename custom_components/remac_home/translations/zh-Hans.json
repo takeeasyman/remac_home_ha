@@ -38,6 +38,17 @@
       "already_configured": "该家庭已经配置过了。",
       "reauth_failed": "重新登录失败，请删除集成后重新添加。",
       "reauth_successful": "重新登录成功。"
+    },
+    "options": {
+      "step": {
+        "init": {
+          "title": "轮询设置",
+          "description": "集成读取的是云端缓存的设备状态，不会唤醒设备本身，调长间隔不影响设备耗电。\n\n影响范围：在手机 App 或实体按键上操作后，HA 需要等一个轮询周期才能同步；在 HA 里直接开关有乐观更新，体感不受影响。\n\n建议 60～120 秒。",
+          "data": {
+            "scan_interval": "轮询间隔（秒）"
+          }
+        }
+      }
     }
   },
   "entity": {

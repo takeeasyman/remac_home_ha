@@ -62,7 +62,12 @@ DEVICE_LIST_FIELDS: Final = [
 # ---------------------------------------------------------------------------
 # 轮询与网络
 # ---------------------------------------------------------------------------
-DEFAULT_SCAN_INTERVAL: Final = timedelta(seconds=30)
+# 默认 60 秒。设备状态读的是云端缓存，不唤醒终端设备，所以调长间隔不会增加
+# 设备耗电，只会影响「在别处操作后 HA 多久同步到」；在 HA 里开关有乐观更新兜底。
+DEFAULT_SCAN_INTERVAL: Final = timedelta(seconds=60)
+# 选项里允许的取值范围（秒）
+MIN_SCAN_INTERVAL: Final = 30
+MAX_SCAN_INTERVAL: Final = 600
 DEFAULT_TIMEOUT: Final = 20
 
 # ---------------------------------------------------------------------------
@@ -79,6 +84,8 @@ CONF_REFRESH_TOKEN: Final = "refresh_token"
 CONF_DEVICE_ID: Final = "device_id"
 CONF_HOUSE_ID: Final = "house_id"
 CONF_HOUSE_NAME: Final = "house_name"
+# 存在 entry.options 里（与登录信息分开），用户可在集成选项页调整
+CONF_SCAN_INTERVAL: Final = "scan_interval"
 
 # 客户端名只是给用户自己看的标识，默认值仅用于表单预填
 DEFAULT_CLIENT_NAME: Final = "Home Assistant"

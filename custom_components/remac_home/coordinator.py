@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -16,8 +17,11 @@ from .const import (
     CONF_CLIENT_NAME,
     CONF_HOUSE_ID,
     CONF_REFRESH_TOKEN,
+    CONF_SCAN_INTERVAL,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
+    MAX_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL,
 )
 from .entity import device_key
 
@@ -31,8 +35,21 @@ DeviceSnapshot = dict[str, dict[str, Any]]
 # 在补上对应平台之前不要下发任何命令，避免把设备置于异常状态。
 
 
+def resolve_scan_interval(entry: ConfigEntry) -> timedelta:
+    """轮询间隔：优先取 options 里的用户设置，缺失或越界时回退/裁剪。
+
+    单独抽成函数，__init__.py 判断「选项是否真的改了间隔」时复用同一套规则，
+    避免两处各写一遍换算逻辑。
+    """
+    try:
+        seconds = int(entry.options.get(CONF_SCAN_INTERVAL))
+    except (TypeError, ValueError):
+        return DEFAULT_SCAN_INTERVAL
+    return timedelta(seconds=max(MIN_SCAN_INTERVAL, min(MAX_SCAN_INTERVAL, seconds)))
+
+
 class RemacDataUpdateCoordinator(DataUpdateCoordinator[DeviceSnapshot]):
-    """默认 30 秒轮询一次设备列表。"""
+    """按配置的间隔轮询整户设备列表，默认 60 秒。"""
 
     def __init__(
         self,
@@ -46,7 +63,12 @@ class RemacDataUpdateCoordinator(DataUpdateCoordinator[DeviceSnapshot]):
             _LOGGER,
             config_entry=entry,
             name=f"{DOMAIN}-{client_name}",
-            update_interval=DEFAULT_SCAN_INTERVAL,
+            update_interval=resolve_scan_interval(entry),
+            # 状态没变就不广播：绝大多数时间开关面板的 tdStatus 完全一致，
+            # 每轮都通知会让每个实体重写 state、重复序列化全部属性，
+            # 白白撑大 recorder 数据库。若云端响应里含每次都变的时间戳，
+            # 深比较会恒不相等，退化为默认行为，不会出错。
+            always_update=False,
         )
         self.api = api
         self.house_id = str(entry.data[CONF_HOUSE_ID])

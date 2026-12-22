@@ -44,8 +44,21 @@ async def async_setup_entry(
             for channel in range(1, infer_switch_channels(device) + 1)
         ]
 
+    def _device_signature(device: DeviceDict) -> str:
+        """设备 key + 开关路数。
+
+        路数参与签名，多路面板首次只上报了部分通道时，后续补齐的通道也能建出来；
+        路数不变时签名相同，整台设备不会重复构造实体。
+        """
+        key = device_key(device)
+        return f"{key}:{infer_switch_channels(device)}" if key else ""
+
     await async_setup_dynamic_entities(
-        coordinator, entry, async_add_entities, _build_entities
+        coordinator,
+        entry,
+        async_add_entities,
+        _build_entities,
+        _device_signature,
     )
 
 
